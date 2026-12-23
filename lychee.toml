@@ -1,0 +1,20 @@
+# External links only (monthly CI job). Local files and in-page anchors are
+# checked on every push by scripts/check_site.py.
+scheme = ["https", "http"]
+include_mail = false
+max_retries = 2
+timeout = 20
+max_concurrency = 8
+cache = true
+max_cache_age = "1d"
+# 401, 403 and 429 are the usual answers of a site that blocks checkers while it works
+# in a browser, so they pass. A deleted page (404, 410), a dead domain or a server
+# error fails the job.
+accept = ["200..=299", "401", "403", "429"]
+user_agent = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+exclude = [
+  '^https://(www\.)?linkedin\.com',            # answers 999 to any checker
+  '^https://t\.me/',                           # Telegram profiles render with JS
+  '^https://(static\.)?cloudflareinsights\.com', # analytics endpoints, not pages
+  '^https://www\.youtube-nocookie\.com/embed', # player URL is built in site.js
+]

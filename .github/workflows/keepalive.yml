@@ -1,0 +1,32 @@
+name: keep schedules alive
+
+# GitHub turns off scheduled workflows in public repositories after 60 days without
+# commits. Re-enabling them through the API resets that clock, so the daily and weekly
+# checks keep running while the site does not change. This workflow gets no code from
+# the repository and is the only one that may change workflow settings.
+on:
+  schedule:
+    - cron: "23 4 * * 3"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: keepalive
+  cancel-in-progress: true
+
+jobs:
+  keepalive:
+    name: keep schedules alive
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      actions: write # re-enable the scheduled workflows
+    steps:
+      - name: Re-enable the scheduled workflows
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for wf in checks.yml live.yml keepalive.yml; do
+            gh api -X PUT "repos/${GITHUB_REPOSITORY}/actions/workflows/${wf}/enable"
+          done

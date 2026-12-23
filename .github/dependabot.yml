@@ -1,0 +1,34 @@
+version: 2
+updates:
+  # Everything here is a test tool and never reaches the site, and every version is
+  # pinned, so four times a year is enough. New releases wait 7 days before Dependabot
+  # proposes them: hijacked releases are usually caught by then. A pull request that
+  # nobody merges changes nothing.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: quarterly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: quarterly
+    cooldown:
+      default-days: 7
+    groups:
+      dev-tools:
+        patterns: ["*"]
+  # Python tools of the CI workflow (.github/requirements-ci.txt, pinned with hashes).
+  - package-ecosystem: pip
+    directory: /.github
+    schedule:
+      interval: quarterly
+    cooldown:
+      default-days: 7
+    groups:
+      ci-tools:
+        patterns: ["*"]

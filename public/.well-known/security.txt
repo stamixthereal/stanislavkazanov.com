@@ -1,4 +1,4 @@
 Contact: mailto:hello@stanislavkazanov.com
-Expires: 2027-12-31T23:59:00.000Z
+Expires: 2027-11-30T23:59:00.000Z
 Preferred-Languages: en, ru, pl
 Canonical: https://stanislavkazanov.com/.well-known/security.txt
