@@ -1,0 +1,8 @@
+node_modules/
+test-results/
+playwright-report/
+blob-report/
+.lighthouseci/
+.lycheecache
+.DS_Store
+__pycache__/

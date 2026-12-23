@@ -1,0 +1,24 @@
+{
+  "name": "stanislavkazanov.com",
+  "private": true,
+  "type": "module",
+  "description": "Personal website of Stanislav Kazanov. Static HTML in public/, deployed by Cloudflare Pages.",
+  "engines": {
+    "node": "^22.22.0 || >=24.8.0"
+  },
+  "scripts": {
+    "serve": "node scripts/serve.mjs public 4173",
+    "check": "python3 scripts/check_site.py && html-validate public/*.html",
+    "test": "playwright test",
+    "test:live": "playwright test -c playwright.live.config.js",
+    "lighthouse": "lhci autorun",
+    "release": "python3 scripts/release.py",
+    "live": "bash scripts/check_live.sh"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@lhci/cli": "0.18.0",
+    "@playwright/test": "1.66.1",
+    "html-validate": "11.30.0"
+  }
+}
