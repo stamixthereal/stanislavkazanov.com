@@ -1,4 +1,9 @@
+# Search engines and AI assistants are welcome.
+# Content-Signal states how the content may be used (https://contentsignals.org):
+# search = search indexes and results, ai-input = answers that quote or summarise
+# the page, ai-train = training AI models. Change a value to "no" to opt out.
 User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=yes
 Allow: /
 
 Sitemap: https://stanislavkazanov.com/sitemap.xml
