@@ -17,4 +17,5 @@ exclude = [
   '^https://t\.me/',                           # Telegram profiles render with JS
   '^https://(static\.)?cloudflareinsights\.com', # analytics endpoints, not pages
   '^https://www\.youtube-nocookie\.com/embed', # player URL is built in site.js
+  '^https://uodo\.gov\.pl',                      # sends an incomplete certificate chain; fine in browsers
 ]
