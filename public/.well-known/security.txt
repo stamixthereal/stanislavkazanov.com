@@ -1,5 +1,6 @@
 Contact: mailto:{{email}}
 Contact: https://github.com/stamixthereal/stanislavkazanov.com/security/advisories/new
+Policy: https://github.com/stamixthereal/stanislavkazanov.com/security/policy
 Expires: {{security_expires}}
 Preferred-Languages: en, ru, pl
 Canonical: https://stanislavkazanov.com/.well-known/security.txt
