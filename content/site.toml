@@ -1,0 +1,212 @@
+# The facts of the site that appear in more than one place. Edit them here only:
+# scripts/build.py puts them on the page, into the structured data and into llms.txt.
+#
+# To add an article or a press mention, copy a block, change the values and commit.
+# The page shows entries in the order of this file. Text in quotes, dates as 2026-04-29.
+
+[person]
+job_title = "Director of Cybersecurity Practice"
+email = "hello@stanislavkazanov.com"
+
+# Articles I have written. "kind" is the small label next to the outlet.
+# The first one is the featured card at the top of the section.
+
+[[articles]]
+title = "NIS2 implementation: what you need to know to comply in 2026"
+url = "https://innowise.com/expert-tips/nis2-poland/"
+outlet = "Innowise"
+kind = "Expert tips"
+date = 2026-04-29
+
+[[articles]]
+title = "Why transparent ESG data reshapes funding, trust and performance"
+url = "https://www.globalbankingandfinance.com/why-transparent-esg-data-reshapes-funding-trust-and-performance/"
+outlet = "Global Banking & Finance Review"
+kind = "Column"
+date = 2026-10-26
+
+[[articles]]
+title = "Digital Product Passport explained"
+url = "https://innowise.com/blog/digital-product-passport/"
+outlet = "Innowise"
+kind = "Blog"
+date = 2026-03-19
+
+[[articles]]
+title = "Sustainable supply chain: how to build resilient and eco-friendly logistics"
+url = "https://innowise.com/blog/sustainable-supply-chain-how-to-build-resilient-logistics/"
+outlet = "Innowise"
+kind = "Blog"
+date = 2025-11-14
+
+[[articles]]
+title = "CSRD compliance made simple: a business guide"
+url = "https://innowise.com/blog/csrd-reporting/"
+outlet = "Innowise"
+kind = "Blog"
+date = 2025-09-18
+
+[[articles]]
+title = "Considerations for implementing sustainability in banking"
+url = "https://innowise.com/blog/sustainability-in-banking/"
+outlet = "Innowise"
+kind = "Blog"
+date = 2025-07-30
+
+[[articles]]
+title = "Sustainability and ESG: differences and specifics"
+url = "https://innowise.com/blog/esg-and-sustainability/"
+outlet = "Innowise"
+kind = "Blog"
+date = 2025-02-26
+
+# Press that quotes me. more = true puts an entry under "Show more coverage".
+# lang and note are for titles that are not in English.
+
+[[press]]
+outlet = "Forbes"
+title = "How the solopreneur economy can tackle its cybersecurity blind spot"
+url = "https://www.forbes.com/sites/alisoncoleman/2026/04/14/how-the-solopreneur-economy-can-tackle-its-cybersecurity-blind-spot/"
+
+[[press]]
+outlet = "Forbes"
+title = "AI brings scamming against businesses to a whole new level"
+url = "https://www.forbes.com/sites/joemckendrick/2026/08/27/ai-brings-scamming-against-businesses-to-a-whole-new-level/"
+
+[[press]]
+outlet = "Forbes"
+title = "The growing concern of smart glasses at work"
+url = "https://www.forbes.com/sites/forbes-personal-shopper/2026/08/26/the-growing-concern-of-smart-glasses-at-work/"
+
+[[press]]
+outlet = "The Register"
+title = "Finance company stores DB credentials in helpfully labeled spreadsheet"
+url = "https://www.theregister.com/2026/04/30/finance_company_stored_their_db_pwned_column/"
+
+[[press]]
+outlet = "TechTarget"
+title = "Unclear AI risk ownership could leave CISOs in familiar scapegoat role"
+url = "https://www.techtarget.com/cybersecurity/news/366651977/Unclear-AI-risk-ownership-could-leave-CISOs-in-familiar-scapegoat-role"
+
+[[press]]
+outlet = "Communications of the ACM"
+title = "Identities unmasked"
+url = "https://cacm.acm.org/news/identities-unmasked/"
+
+[[press]]
+outlet = "SecurityWeek"
+title = "Surveillance: everything you wanted to know but were afraid to ask"
+url = "https://www.securityweek.com/surveillance-everything-you-wanted-to-know-but-were-afraid-to-ask/"
+
+[[press]]
+outlet = "HuffPost"
+title = "You might have fallen for this CAPTCHA scam without realizing"
+url = "https://www.huffpost.com/entry/captcha-scam-internet_l_69e645cde4b09c81bf198a4b"
+
+[[press]]
+outlet = "The Independent"
+title = "How to protect your money in a blackout"
+url = "https://www.independent.co.uk/us/money/global-blackout-financial-protection-fraud-b3086669.html"
+
+[[press]]
+outlet = "R&D World"
+title = "A data engineer brings metric-driven clarity to sustainability"
+url = "https://www.rdworldonline.com/a-data-engineer-brings-metric-driven-clarity-to-sustainability/"
+
+[[press]]
+outlet = "HuffPost"
+title = "Grandparents are endangering children by posting “grandmaslop” AI photos"
+url = "https://www.huffpost.com/entry/grandparents-are-endangering-children-by-posting-grandmaslop-ai-photos_l_6adf60fae4b08ba8bb2d8cbe"
+more = true
+
+[[press]]
+outlet = "Cybernews"
+title = "Motorola, GrapheneOS and de-Googled Android"
+url = "https://cybernews.com/tech/motorola-grapheneos-de-googled-android-spyware/"
+more = true
+
+[[press]]
+outlet = "CMSWire"
+title = "5 vendor governance lessons from HubSpot’s data enrichment reversal"
+url = "https://www.cmswire.com/digital-marketing/5-vendor-governance-lessons-from-hubspots-data-enrichment-reversal/"
+more = true
+
+[[press]]
+outlet = "The AI Journal"
+title = "Inside the vibe coding playbook: where it works, when it breaks and who’s responsible"
+url = "https://aijourn.com/inside-the-vibe-coding-playbook-where-it-works-when-it-breaks-and-whos-responsible/"
+more = true
+
+[[press]]
+outlet = "UC Today"
+title = "Humanoid robots could become rogue insiders"
+url = "https://uctoday.com/humanoid-robots-could-become-rogue-insiders-heres-how-enterprises"
+more = true
+
+[[press]]
+outlet = "TechTarget"
+title = "How does quantum computing affect sustainability?"
+url = "https://www.techtarget.com/sustainability/feature/How-does-quantum-computing-affect-sustainability"
+more = true
+
+[[press]]
+outlet = "TechTarget"
+title = "Most promising AI tools for sustainability professionals"
+url = "https://www.techtarget.com/sustainability/feature/Most-promising-AI-tools-for-sustainability-professionals"
+more = true
+
+[[press]]
+outlet = "Chemistry Today"
+title = "Panel discussion on ESG and strategic partnerships in the pharma supply chain"
+url = "https://digital.teknoscienze.com/chemistry_today-n5-panel_discussion/panel_discussion_on_esg_strategic_partnerships_in_pharma_supply_chain-innowise"
+more = true
+
+[[press]]
+outlet = "Pharmaceutical Processing World"
+title = "How real-time sensors and data savvy can cut energy waste in pharma"
+url = "https://www.pharmaceuticalprocessingworld.com/how-real-time-sensors-and-data-savvy-can-cut-energy-waste-in-pharma/"
+more = true
+
+[[press]]
+outlet = "Rzeczpospolita"
+title = "Cyfrowe bliźniaki, napęd innowacji"
+url = "https://pro.rp.pl/esg-w-praktyce/art42167971-cyfrowe-blizniaki-naped-innowacji"
+lang = "pl"
+note = "digital twins, in Polish"
+more = true
+
+[[press]]
+outlet = "Tech.co"
+title = "What are AI worms, and should you be worried?"
+url = "https://tech.co/news/what-are-ai-worms-and-should-you-be-worried"
+more = true
+
+# The line "Also quoted in ..." under the press list: outlets without a title.
+
+[[also_quoted]]
+outlet = "SmarterMSP"
+url = "https://smartermsp.com/deepfakes-in-2026-how-msps-can-stay-ahead-of-ai-driven-fraud/"
+
+[[also_quoted]]
+outlet = "MES Computing"
+url = "https://www.mescomputing.com/news/2026/security/rogue-ai-agent-attack-raises-new-questions-about-social-engineering"
+
+[[also_quoted]]
+outlet = "Computing Deutschland"
+url = "https://www.computingdeutschland.de/feature/2026/wie-baut-man-eine-robuste-infrastruktur-auf"
+
+[[also_quoted]]
+outlet = "TechRound"
+url = "https://techround.co.uk/cybersecurity/experts-comment-has-the-ai-race-made-the-world-less-safe/"
+
+[[also_quoted]]
+outlet = "Nearshore Americas"
+url = "https://nearshoreamericas.com/latam-power-grids-strain-under-ai-data-center-boom/"
+
+[[also_quoted]]
+outlet = "ITWeb Africa"
+url = "https://itweb.africa/article/cheap-ai-attacks-threaten-africas-smaller-merchants/dgp45vaBnG57X9l8"
+
+[[also_quoted]]
+outlet = "Procurement Magazine"
+url = "https://procurementmag.com/news/innowise-florida-state-uni-on-sdg-alignment-in-procurement"

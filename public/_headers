@@ -1,11 +1,12 @@
-# Response headers for Cloudflare Pages. scripts/serve.mjs applies the same
-# rules locally, scripts/check_site.py checks them, and scripts/check_live.sh
-# compares the live headers with this file.
+# Response headers for Cloudflare Pages. scripts/build.py puts the hashed file names in,
+# scripts/serve.mjs applies the same rules locally, scripts/check_site.py checks them, and
+# scripts/check_live.sh compares the live headers with this file.
 
+# Strict-Transport-Security has the same value in Cloudflare (SSL/TLS > Edge Certificates),
+# which also sends it with the www redirect. Change both together.
 /*
-  Strict-Transport-Security: max-age=63072000; includeSubDomains
-  Content-Security-Policy: default-src 'none'; style-src 'self'; script-src 'self' https://static.cloudflareinsights.com; img-src 'self'; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; frame-src https://www.youtube-nocookie.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests
-  Content-Security-Policy-Report-Only: require-trusted-types-for 'script'; trusted-types 'none'
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Content-Security-Policy: default-src 'none'; style-src 'self'; script-src 'self' https://static.cloudflareinsights.com/beacon.min.js; img-src 'self'; font-src 'self'; connect-src 'self' https://cloudflareinsights.com/cdn-cgi/rum; frame-src https://www.youtube-nocookie.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types 'none'; upgrade-insecure-requests
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
@@ -21,21 +22,19 @@
   Link: </fonts/instrument-sans-latin-pl.woff2>; rel=preload; as=font; type="font/woff2"; crossorigin
   Link: </fonts/instrument-serif-italic.woff2>; rel=preload; as=font; type="font/woff2"; crossorigin
 
-# The stylesheet and the script are loaded as ?v=<hash> (release.py sets it), so a
-# change always gets a new URL and the files can be cached for a year.
+# Files in these four folders have a hash of their content in the name, so a changed file
+# always gets a new address and every address can be cached for a year.
 /css/*
   Cache-Control: public, max-age=31536000, immutable
 
 /js/*
   Cache-Control: public, max-age=31536000, immutable
 
-# Fonts never change under the same name: release.py refuses it.
 /fonts/*
   Cache-Control: public, max-age=31536000, immutable
   Cross-Origin-Resource-Policy: same-origin
 
-# Images are loaded as ?v=<hash> too. They can be shown elsewhere (search, press,
-# link previews): no CORP here.
+# Images can be shown elsewhere (search, press, link previews): no CORP here.
 /img/*
   Cache-Control: public, max-age=31536000, immutable
 
@@ -64,6 +63,14 @@
 
 /.well-known/security.txt
   Content-Type: text/plain; charset=utf-8
+
+# Mail servers read the policy at https://mta-sts.stanislavkazanov.com/.well-known/mta-sts.txt
+# (RFC 8461). That name is a second custom domain of this Pages project.
+/.well-known/mta-sts.txt
+  Content-Type: text/plain; charset=utf-8
+
+https://mta-sts.stanislavkazanov.com/*
+  X-Robots-Tag: noindex
 
 # The pages.dev copies (production alias and every preview) stay out of search.
 https://stamixthereal-github-io.pages.dev/*
