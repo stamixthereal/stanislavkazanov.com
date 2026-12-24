@@ -3,17 +3,13 @@ name: live site
 # Checks the production site and the domain around it: headers, caching, redirects,
 # status codes, certificate, DNS and mail records, and in a real browser CSP
 # violations, cookies, scripts Cloudflare may inject and the video player.
+# It compares the site with the branch production, which holds exactly what is published.
 # Runs daily, on demand, and from checks.yml after every deployment.
 on:
   schedule:
     - cron: "41 5 * * *"
   workflow_dispatch:
   workflow_call:
-    inputs:
-      ref:
-        description: Commit that was published
-        type: string
-        required: true
 
 permissions:
   contents: read
@@ -36,12 +32,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ inputs.ref }} # empty on a schedule: main
+      - name: Get the published site
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: production
+          path: published
       # Three tries, so a network hiccup does not send a failure email.
       - name: Check the live site
         run: |
           for try in 1 2 3; do
-            if bash scripts/check_live.sh "$SITE"; then exit 0; fi
+            if bash scripts/check_live.sh "$SITE" published; then exit 0; fi
             if [ "$try" -lt 3 ]; then echo "Trying again in 60 s"; sleep 60; fi
           done
           exit 1
@@ -57,7 +58,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ inputs.ref }} # empty on a schedule: main
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc

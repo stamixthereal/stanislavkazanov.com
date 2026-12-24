@@ -21,8 +21,7 @@ const LARGE_TEXT = { name: "phone with text twice as large", width: 390, height:
 
 test.use({ contextOptions: { reducedMotion: "reduce" } });
 
-test.beforeEach(async ({ context }, testInfo) => {
-  test.skip(testInfo.project.name !== "desktop", "this file sets its own screen sizes");
+test.beforeEach(async ({ context }) => {
   await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort());
 });
 

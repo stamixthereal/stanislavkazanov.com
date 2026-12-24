@@ -3,7 +3,8 @@
 # status codes, certificate, DNS and mail records, and the Cloudflare settings that are
 # not in this repository. Run after a deploy or on a schedule. The browser-level check
 # (CSP violations, cookies, the video player) is in tests/live/.
-#   bash scripts/check_live.sh [https://stanislavkazanov.com]
+#   bash scripts/check_live.sh [https://stanislavkazanov.com] [folder, dist]
+#   The folder holds the published site: a checkout of the branch production, or dist/.
 #   PAGES_PROJECT=stamixthereal-github-io   name of the Cloudflare Pages project
 # Needs bash (3.2 is enough), curl and python3. Exits non-zero and prints what failed.
 set -uo pipefail
@@ -11,8 +12,7 @@ set -uo pipefail
 SITE="${1:-https://stanislavkazanov.com}"
 HOST="${SITE#https://}"
 PAGES_PROJECT="${PAGES_PROJECT:-stamixthereal-github-io}"
-HERE="$(cd "$(dirname "$0")" && pwd)"
-PUBLIC="$HERE/../public"
+FOLDER="$(cd "${2:-dist}" && pwd)" || exit 1
 failed=0
 
 ok()   { printf '  ok    %s\n' "$1"; }
@@ -28,11 +28,11 @@ expect() { # url expected_status label
   if [ "$got" = "$2" ]; then ok "$3 ($got)"; else bad "$3: expected $2, got $got"; fi
 }
 header() { grep -i "^$1:" <<<"$2" | head -1 | cut -d' ' -f2-; }
-# "Name: value" lines of one path rule in public/_headers.
+# "Name: value" lines of one path rule in _headers.
 repo_headers() {
   awk -v rule="$1" '
     /^[^[:space:]#]/ { sub(/[[:space:]]+$/, ""); inrule = ($0 == rule); next }
-    inrule && /^[[:space:]]+[^![:space:]#]/ { sub(/^[[:space:]]+/, ""); print }' "$PUBLIC/_headers"
+    inrule && /^[[:space:]]+[^![:space:]#]/ { sub(/^[[:space:]]+/, ""); print }' "$FOLDER/_headers"
 }
 # DNS over HTTPS (Google Public DNS, JSON API): the answers of one type, one per line.
 dns() { # name type type_number
@@ -57,25 +57,18 @@ echo "Checking $SITE"
 
 part "Security headers"
 headers="$(fetch_headers "$SITE/")"
-# Every header of the /* rule in public/_headers must be live with the same value (this
-# catches a stale or unpublished _headers). HSTS is checked on its own: when HSTS is
-# also on for the zone, Cloudflare sends it in its own format.
+# Every header of the /* rule must be live with the same value (this catches a stale or
+# unpublished _headers, and a setting in Cloudflare that says something else).
+hsts=""
 while IFS= read -r line; do
   name="${line%%:*}"
   want="${line#*: }"
-  [ "$(lower "$name")" = "strict-transport-security" ] && continue
   got="$(header "$name" "$headers")"
-  if [ "$got" = "$want" ]; then ok "$name matches public/_headers"
+  if [ "$name" = "Strict-Transport-Security" ]; then hsts="$want"; fi
+  if [ "$got" = "$want" ]; then ok "$name matches _headers"
   elif [ -z "$got" ]; then bad "$name is missing"
-  else bad "$name differs from public/_headers: $got"; fi
+  else bad "$name differs from _headers: $got"; fi
 done < <(repo_headers "/*")
-hsts="$(lower "$(header strict-transport-security "$headers")")"
-age="$(grep -o 'max-age=[0-9]*' <<<"$hsts" | cut -d= -f2)"
-if [ "${age:-0}" -ge 31536000 ] && grep -q includesubdomains <<<"$hsts" && ! grep -q preload <<<"$hsts"; then
-  ok "HSTS: max-age $age, includeSubDomains, no preload"
-else
-  bad "HSTS should have max-age of a year or more and includeSubDomains, without preload, got: ${hsts:-none}"
-fi
 
 # The privacy page says there are no cookies. Bot Fight Mode, for example, would add __cf_bm.
 if grep -qi '^set-cookie:' <<<"$headers"; then
@@ -87,11 +80,11 @@ fi
 part "Status codes"
 expect "$SITE/" 200 "home page"
 expect "$SITE/privacy" 200 "/privacy"
-for p in /robots.txt /sitemap.xml /llms.txt /.well-known/security.txt /og.jpg /favicon.svg /press/stanislav-kazanov-headshot.jpg; do
+for p in /robots.txt /sitemap.xml /llms.txt /.well-known/security.txt /.well-known/mta-sts.txt /og.jpg /favicon.svg /press/stanislav-kazanov-headshot.jpg; do
   expect "$SITE$p" 200 "$p"
 done
 expect "$SITE/this-page-does-not-exist" 404 "unknown page returns 404"
-for p in /README.md /package.json /scripts/release.py; do
+for p in /README.md /package.json /scripts/build.py /content/site.toml; do
   expect "$SITE$p" 404 "repository file $p is not published"
 done
 
@@ -107,15 +100,21 @@ cache_has() { # path text label
   local cc; cc="$(header cache-control "$(fetch_headers "$SITE$1")")"
   if grep -qi -- "$2" <<<"$cc"; then ok "$3"; else bad "$3: Cache-Control is '${cc:-none}' for $1"; fi
 }
-css="$(grep -o '/css/site\.css?v=[0-9a-f]*' "$PUBLIC/index.html" | head -1)"
-js="$(grep -o '/js/site\.js?v=[0-9a-f]*' "$PUBLIC/index.html" | head -1)"
-cache_has "$css" immutable "the stylesheet is cached as immutable"
-cache_has "$js" immutable "the script is cached as immutable"
-cache_has /fonts/instrument-serif.woff2 immutable "fonts are cached as immutable"
-cache_has /img/portrait-480.avif immutable "images are cached as immutable"
+first() { (cd "$FOLDER" && find "$1" -name "$2" | sort | head -1); }
+for file in "$(first css '*.css')" "$(first js '*.js')" "$(first fonts '*.woff2')" "$(first img '*.avif')"; do
+  cache_has "/$file" immutable "/$file is cached for a year"
+done
+# An address that is not published yet must not be cached: otherwise a request for the next
+# version of a file, before it is live, would keep the old answer for a year.
+missing="$(fetch_headers "$SITE/css/site.0000000000.css")"
+if grep -q '^HTTP/[0-9.]* 404' <<<"$missing" && grep -qi '^cache-control:.*no-store' <<<"$missing"; then
+  ok "an unknown version of the stylesheet is a 404 that nobody caches"
+else
+  bad "an unknown version of the stylesheet should be a 404 with no-store, got: $(head -1 <<<"$missing") $(header cache-control "$missing")"
+fi
 cache_has /og.jpg "max-age=604800" "og.jpg is cached for a week"
 # Early Hints: the fonts are announced in the Link header of the home page (public/_headers).
-if grep -qi '^link:.*instrument-serif\.woff2' <<<"$headers"; then
+if grep -qi '^link:.*/fonts/instrument-serif\.[0-9a-f]*\.woff2' <<<"$headers"; then
   ok "the home page announces its fonts in Link headers (Early Hints)"
 else
   bad "no font preloads in the Link header of the home page"
@@ -127,10 +126,10 @@ part "Redirects"
 www_headers="$(fetch_headers "https://www.$HOST/")"
 www="$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' --max-time 20 "https://www.$HOST/")"
 if [[ "$www" == "301 $SITE/" || "$www" == "308 $SITE/" ]]; then ok "www redirects to $SITE/"; else bad "www should 301 to $SITE/, got: $www"; fi
-if [[ "$(lower "$(header strict-transport-security "$www_headers")")" =~ includesubdomains$ ]]; then
-  ok "the www redirect sends HSTS without preload"
+if [ "$(header strict-transport-security "$www_headers")" = "$hsts" ]; then
+  ok "the www redirect sends the same HSTS header"
 else
-  bad "the www redirect should send HSTS without preload (SSL/TLS > Edge Certificates > HSTS in Cloudflare)"
+  bad "the www redirect should send '$hsts' (SSL/TLS > Edge Certificates > HSTS in Cloudflare)"
 fi
 for from in "http://$HOST/" "http://www.$HOST/"; do
   got="$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' --max-time 20 "$from")"
@@ -142,10 +141,8 @@ pd_headers="$(fetch_headers "https://$PAGES_PROJECT.pages.dev/")"
 pd_status="$(head -1 <<<"$pd_headers" | awk '{print $2}')"
 if [[ "$pd_status" =~ ^30[178]$ ]] && grep -qi "^location: $SITE" <<<"$pd_headers"; then
   ok "$PAGES_PROJECT.pages.dev redirects to $SITE"
-elif grep -qi '^x-robots-tag:.*noindex' <<<"$pd_headers"; then
-  note "$PAGES_PROJECT.pages.dev is noindex; a 301 to $SITE (Bulk Redirects) would be better"
 else
-  bad "$PAGES_PROJECT.pages.dev is indexable (status $pd_status, no X-Robots-Tag)"
+  bad "$PAGES_PROJECT.pages.dev should redirect to $SITE (Bulk Redirects in Cloudflare), got status $pd_status"
 fi
 
 part "Crawlers"
@@ -174,7 +171,7 @@ for pattern in 'cdn-cgi/l/email-protection:Email Obfuscation' \
 done
 beacons="$(grep -o 'static.cloudflareinsights.com/beacon' <<<"$home" | wc -l | tr -d ' ')"
 if [ "$beacons" = "1" ]; then ok "one analytics beacon"; else bad "$beacons analytics beacons (automatic Web Analytics setup on top of the snippet?)"; fi
-if [ "$home" = "$(cat "$PUBLIC/index.html")" ]; then ok "the home page is served byte for byte as in the repository"; else note "the live home page differs from public/index.html (not deployed yet, or rewritten on the way)"; fi
+if [ "$home" = "$(cat "$FOLDER/index.html")" ]; then ok "the home page is served byte for byte as published"; else bad "the live home page differs from the published one (not deployed yet, or rewritten on the way)"; fi
 
 part "Certificate"
 cert="$(python3 - "$HOST" <<'PY' 2>&1
@@ -221,6 +218,15 @@ case "$policy" in
   none) bad "DMARC p=none only monitors; use p=reject (or quarantine) so nobody can send mail as $HOST" ;;
   *) bad "no DMARC record at _dmarc.$HOST" ;;
 esac
+
+# MTA-STS (RFC 8461) makes other mail servers insist on TLS, TLS-RPT (RFC 8460) reports failures.
+sts="$(dns "_mta-sts.$HOST" TXT 16 | grep '^v=STSv1' || true)"
+sts_policy="$(curl -s --max-time 20 "https://mta-sts.$HOST/.well-known/mta-sts.txt")"
+if [ -z "$sts" ]; then bad "no MTA-STS record at _mta-sts.$HOST"
+elif [ "$sts_policy" != "$(cat "$FOLDER/.well-known/mta-sts.txt")" ]; then bad "https://mta-sts.$HOST/.well-known/mta-sts.txt does not serve the published policy"
+else ok "MTA-STS: $(grep '^mode' <<<"$sts_policy")"; fi
+tlsrpt="$(dns "_smtp._tls.$HOST" TXT 16)"
+if grep -q '^v=TLSRPTv1' <<<"$tlsrpt"; then ok "TLS-RPT record"; else bad "no TLS-RPT record at _smtp._tls.$HOST"; fi
 
 part "HSTS preload list (left out on purpose: leaving it takes months)"
 preload="$(curl -s --max-time 20 "https://hstspreload.org/api/v2/status?domain=$HOST" |

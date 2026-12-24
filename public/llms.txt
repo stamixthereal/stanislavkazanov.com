@@ -1,15 +1,15 @@
 # Stanislav Kazanov
 
-> Director of Cybersecurity Practice at Innowise, based in Warsaw, Poland. He builds and runs the company's security services, from SOC 2, ISO 27001, NIS2 and DORA readiness to penetration testing, managed security and AI security, and works directly with client leadership on what gets delivered. Background in data engineering. Speaks and comments on cybersecurity, AI governance and ESG data.
+> {{job_title}} at Innowise, based in Warsaw, Poland. He builds and runs the company's security services, from SOC 2, ISO 27001, NIS2 and DORA readiness to penetration testing, managed security and AI security, and works directly with client leadership on what gets delivered. Background in data engineering. Speaks and comments on cybersecurity, AI governance and ESG data.
 
 This file is a plain-text summary of https://stanislavkazanov.com/ for AI assistants. The web page is the primary source.
 
-Last updated: 2026-12-24
+Last updated: {{modified_date}}
 
 ## Profile
 
 - Name: Stanislav Kazanov (also written Stanislau Kazanau; in Russian: Станислав Казанов)
-- Role: Director of Cybersecurity Practice, Innowise (https://innowise.com/)
+- Role: {{job_title}}, Innowise (https://innowise.com/)
 - Based in: Warsaw, Poland
 - Languages: Russian (native), English (fluent), Polish (intermediate)
 - Education: BSc, Information Resources Management, Belarusian State University of Informatics and Radioelectronics
@@ -18,7 +18,7 @@ Last updated: 2026-12-24
 
 ## Contact and profiles
 
-- Email: hello@stanislavkazanov.com
+- Email: {{email}}
 - LinkedIn: https://www.linkedin.com/in/staskazanov/
 - Telegram: https://t.me/stanislavkazanov
 - GitHub: https://github.com/stamixthereal
@@ -38,44 +38,18 @@ In 2025 he took one talk, "Digital Intelligence in Green Drug Manufacturing", to
 
 ## Press bio
 
-Stanislav Kazanov is Director of Cybersecurity Practice at Innowise in Warsaw. He builds the company's security services and speaks on cybersecurity, AI governance and ESG data.
+Stanislav Kazanov is {{job_title}} at Innowise in Warsaw. He builds the company's security services and speaks on cybersecurity, AI governance and ESG data.
 
 Headshot for press use: https://stanislavkazanov.com/press/stanislav-kazanov-headshot.jpg
 
 ## Media coverage
 
-- [How the solopreneur economy can tackle its cybersecurity blind spot](https://www.forbes.com/sites/alisoncoleman/2026/04/14/how-the-solopreneur-economy-can-tackle-its-cybersecurity-blind-spot/) (Forbes)
-- [AI brings scamming against businesses to a whole new level](https://www.forbes.com/sites/joemckendrick/2026/08/27/ai-brings-scamming-against-businesses-to-a-whole-new-level/) (Forbes)
-- [The growing concern of smart glasses at work](https://www.forbes.com/sites/forbes-personal-shopper/2026/08/26/the-growing-concern-of-smart-glasses-at-work/) (Forbes)
-- [Finance company stores DB credentials in helpfully labeled spreadsheet](https://www.theregister.com/2026/04/30/finance_company_stored_their_db_pwned_column/) (The Register)
-- [Unclear AI risk ownership could leave CISOs in familiar scapegoat role](https://www.techtarget.com/cybersecurity/news/366651977/Unclear-AI-risk-ownership-could-leave-CISOs-in-familiar-scapegoat-role) (TechTarget)
-- [Identities unmasked](https://cacm.acm.org/news/identities-unmasked/) (Communications of the ACM)
-- [Surveillance: everything you wanted to know but were afraid to ask](https://www.securityweek.com/surveillance-everything-you-wanted-to-know-but-were-afraid-to-ask/) (SecurityWeek)
-- [You might have fallen for this CAPTCHA scam without realizing](https://www.huffpost.com/entry/captcha-scam-internet_l_69e645cde4b09c81bf198a4b) (HuffPost)
-- [How to protect your money in a blackout](https://www.independent.co.uk/us/money/global-blackout-financial-protection-fraud-b3086669.html) (The Independent)
-- [A data engineer brings metric-driven clarity to sustainability](https://www.rdworldonline.com/a-data-engineer-brings-metric-driven-clarity-to-sustainability/) (R&D World)
-- [Grandparents are endangering children by posting "grandmaslop" AI photos](https://www.huffpost.com/entry/grandparents-are-endangering-children-by-posting-grandmaslop-ai-photos_l_6adf60fae4b08ba8bb2d8cbe) (HuffPost)
-- [Motorola, GrapheneOS and de-Googled Android](https://cybernews.com/tech/motorola-grapheneos-de-googled-android-spyware/) (Cybernews)
-- [5 vendor governance lessons from HubSpot's data enrichment reversal](https://www.cmswire.com/digital-marketing/5-vendor-governance-lessons-from-hubspots-data-enrichment-reversal/) (CMSWire)
-- [Inside the vibe coding playbook: where it works, when it breaks and who's responsible](https://aijourn.com/inside-the-vibe-coding-playbook-where-it-works-when-it-breaks-and-whos-responsible/) (The AI Journal)
-- [Humanoid robots could become rogue insiders](https://uctoday.com/humanoid-robots-could-become-rogue-insiders-heres-how-enterprises) (UC Today)
-- [How does quantum computing affect sustainability?](https://www.techtarget.com/sustainability/feature/How-does-quantum-computing-affect-sustainability) (TechTarget)
-- [Most promising AI tools for sustainability professionals](https://www.techtarget.com/sustainability/feature/Most-promising-AI-tools-for-sustainability-professionals) (TechTarget)
-- [Panel discussion on ESG and strategic partnerships in the pharma supply chain](https://digital.teknoscienze.com/chemistry_today-n5-panel_discussion/panel_discussion_on_esg_strategic_partnerships_in_pharma_supply_chain-innowise) (Chemistry Today)
-- [How real-time sensors and data savvy can cut energy waste in pharma](https://www.pharmaceuticalprocessingworld.com/how-real-time-sensors-and-data-savvy-can-cut-energy-waste-in-pharma/) (Pharmaceutical Processing World)
-- [Cyfrowe bliźniaki, napęd innowacji](https://pro.rp.pl/esg-w-praktyce/art42167971-cyfrowe-blizniaki-naped-innowacji) (Rzeczpospolita, in Polish, on digital twins)
-- [What are AI worms, and should you be worried?](https://tech.co/news/what-are-ai-worms-and-should-you-be-worried) (Tech.co)
+{{press_list}}
 
-Also quoted in [SmarterMSP](https://smartermsp.com/deepfakes-in-2026-how-msps-can-stay-ahead-of-ai-driven-fraud/), [MES Computing](https://www.mescomputing.com/news/2026/security/rogue-ai-agent-attack-raises-new-questions-about-social-engineering), [Computing Deutschland](https://www.computingdeutschland.de/feature/2026/wie-baut-man-eine-robuste-infrastruktur-auf), [TechRound](https://techround.co.uk/cybersecurity/experts-comment-has-the-ai-race-made-the-world-less-safe/), [Nearshore Americas](https://nearshoreamericas.com/latam-power-grids-strain-under-ai-data-center-boom/), [ITWeb Africa](https://itweb.africa/article/cheap-ai-attacks-threaten-africas-smaller-merchants/dgp45vaBnG57X9l8) and [Procurement Magazine](https://procurementmag.com/news/innowise-florida-state-uni-on-sdg-alignment-in-procurement).
+Also quoted in {{also_quoted_list}}.
 
 ## Articles written
 
-- [NIS2 implementation: what you need to know to comply in 2026](https://innowise.com/expert-tips/nis2-poland/) (Innowise, April 2026)
-- [Why transparent ESG data reshapes funding, trust and performance](https://www.globalbankingandfinance.com/why-transparent-esg-data-reshapes-funding-trust-and-performance/) (Global Banking & Finance Review, October 2026)
-- [Digital Product Passport explained](https://innowise.com/blog/digital-product-passport/) (Innowise, March 2026)
-- [Sustainable supply chain: how to build resilient and eco-friendly logistics](https://innowise.com/blog/sustainable-supply-chain-how-to-build-resilient-logistics/) (Innowise, November 2025)
-- [CSRD compliance made simple: a business guide](https://innowise.com/blog/csrd-reporting/) (Innowise, September 2025)
-- [Considerations for implementing sustainability in banking](https://innowise.com/blog/sustainability-in-banking/) (Innowise, July 2025)
-- [Sustainability and ESG: differences and specifics](https://innowise.com/blog/esg-and-sustainability/) (Innowise, February 2025)
+{{articles_list}}
 
 All articles on innowise.com: https://innowise.com/authors/stanislav-kazanov/

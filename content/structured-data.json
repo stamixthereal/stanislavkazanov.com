@@ -1,0 +1,156 @@
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://stanislavkazanov.com/#website",
+      "url": "https://stanislavkazanov.com/",
+      "name": "Stanislav Kazanov",
+      "alternateName": [
+        "Stanislau Kazanau",
+        "stanislavkazanov.com"
+      ],
+      "inLanguage": "en",
+      "publisher": {
+        "@id": "https://stanislavkazanov.com/#person"
+      }
+    },
+    {
+      "@type": "ProfilePage",
+      "@id": "https://stanislavkazanov.com/#page",
+      "url": "https://stanislavkazanov.com/",
+      "name": "Stanislav Kazanov",
+      "inLanguage": "en",
+      "dateModified": "{{modified_iso}}",
+      "mainEntity": {
+        "@id": "https://stanislavkazanov.com/#person"
+      },
+      "isPartOf": {
+        "@id": "https://stanislavkazanov.com/#website"
+      }
+    },
+    {
+      "@type": "Person",
+      "@id": "https://stanislavkazanov.com/#person",
+      "name": "Stanislav Kazanov",
+      "alternateName": [
+        "Stanislau Kazanau",
+        "Станислав Казанов"
+      ],
+      "givenName": "Stanislav",
+      "familyName": "Kazanov",
+      "url": "https://stanislavkazanov.com/",
+      "email": "{{email}}",
+      "image": [
+        "https://stanislavkazanov.com/img/portrait-960.jpg",
+        "https://stanislavkazanov.com/press/stanislav-kazanov-headshot.jpg"
+      ],
+      "jobTitle": "{{job_title}}",
+      "hasOccupation": {
+        "@type": "Occupation",
+        "name": "{{job_title}}",
+        "occupationLocation": {
+          "@type": "City",
+          "name": "Warsaw"
+        }
+      },
+      "description": "{{job_title}} at Innowise. Builds security service lines, oversees delivery and works with clients. Background in data engineering.",
+      "worksFor": {
+        "@type": "Organization",
+        "@id": "https://innowise.com/#organization",
+        "name": "Innowise",
+        "url": "https://innowise.com/",
+        "sameAs": [
+          "https://www.linkedin.com/company/innowise-group/"
+        ]
+      },
+      "address": {
+        "@type": "PostalAddress",
+        "addressLocality": "Warsaw",
+        "addressCountry": "PL"
+      },
+      "alumniOf": {
+        "@type": "CollegeOrUniversity",
+        "name": "Belarusian State University of Informatics and Radioelectronics",
+        "url": "https://www.bsuir.by/"
+      },
+      "knowsLanguage": [
+        "ru",
+        "en",
+        "pl"
+      ],
+      "award": "Gold Stevie Award 2026, Cybersecurity, The International Business Awards (awarded to the Innowise cybersecurity and AI governance practice)",
+      "knowsAbout": [
+        "Cybersecurity",
+        "Penetration testing",
+        "Managed security services",
+        "Security governance",
+        "Governance, risk and compliance",
+        "AI security",
+        "AI governance",
+        "SOC 2",
+        "ISO 27001",
+        "NIS2",
+        "DORA",
+        "Cyber Resilience Act",
+        "ESG",
+        "Sustainability reporting",
+        "CSRD",
+        "Digital Product Passport",
+        "Data centers",
+        "Data engineering",
+        "Digital twins"
+      ],
+      "sameAs": [
+        "https://www.linkedin.com/in/staskazanov/",
+        "https://t.me/stanislavkazanov",
+        "https://github.com/stamixthereal",
+        "https://innowise.com/authors/stanislav-kazanov/"
+      ]
+    },
+    {
+      "@type": "Event",
+      "@id": "https://stanislavkazanov.com/#pharmap-2025",
+      "name": "PHARMAP 2025",
+      "description": "Pharmaceutical Manufacturing and Packaging Congress. Executive opening panel \"New challenges for pharma manufacturing and packaging\"; talk \"Digital Intelligence in Green Drug Manufacturing\".",
+      "startDate": "2025-04-14",
+      "endDate": "2025-04-15",
+      "eventStatus": "https://schema.org/EventScheduled",
+      "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
+      "location": {
+        "@type": "Place",
+        "name": "Berlin",
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "Berlin",
+          "addressCountry": "DE"
+        }
+      },
+      "performer": {
+        "@id": "https://stanislavkazanov.com/#person"
+      }
+    },
+    {
+      "@type": "Event",
+      "@id": "https://stanislavkazanov.com/#pharma-sustainability-days-2025",
+      "name": "The Pharma Sustainability Days 2025",
+      "description": "Talk \"Digital Intelligence in Green Drug Manufacturing\".",
+      "startDate": "2025-06-04",
+      "endDate": "2025-06-05",
+      "eventStatus": "https://schema.org/EventScheduled",
+      "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
+      "location": {
+        "@type": "Place",
+        "name": "Palexpo",
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "Geneva",
+          "addressCountry": "CH"
+        }
+      },
+      "performer": {
+        "@id": "https://stanislavkazanov.com/#person"
+      }
+    }
+  ]
+}

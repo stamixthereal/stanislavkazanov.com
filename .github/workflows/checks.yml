@@ -1,12 +1,11 @@
 name: checks
 
-# Every push to main and every pull request: versions and dates are set by release.py,
-# then static checks and browser tests run on the result. A push to main that passes
-# both is published: the deploy job commits the versions and dates, puts the contents
-# of public/ on the production branch (Cloudflare Pages builds that branch only),
-# waits until the site serves them, and runs the live checks.
-# Mondays: the same without a push, so the footer year and the security.txt expiry
-# move on their own; nothing is published when nothing changed.
+# Every push to main and every pull request: the site is built once (build.py) and that
+# build goes through the static checks and the browser tests. On main, the deploy job then
+# puts exactly the tested files on the branch production (Cloudflare Pages builds that
+# branch only), waits until the site serves them, and the live checks run.
+# Mondays: the same without a push, so the footer year and the security.txt expiry move on
+# their own; nothing is published when nothing changed.
 # First day of the month: external links. Pull requests: Lighthouse budgets.
 on:
   push:
@@ -20,13 +19,54 @@ on:
 permissions:
   contents: read
 
+# A new commit to a pull request replaces the run before it. On main nothing is cancelled:
+# a scheduled run must not stop a publication. Runs wait for each other, and publish.sh
+# skips old commits. The monthly link check publishes nothing and has its own queue.
 concurrency:
-  group: checks-${{ github.ref }}
-  cancel-in-progress: true
+  group: checks-${{ github.ref }}${{ github.event.schedule == '47 6 1 * *' && '-links' || '' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Runs no npm package and no third-party action, so nothing but the code of this
+  # repository can touch the files that are published. The other jobs only read them.
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      tree: ${{ steps.build.outputs.tree }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Tests of the scripts
+        run: python3 -m unittest discover -s tests/scripts
+      - name: Get the published site, for its dates
+        run: |
+          mkdir "$RUNNER_TEMP/published"
+          if git fetch --quiet --depth=1 origin production; then
+            git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/published"
+          fi
+      - name: Build
+        id: build
+        run: |
+          python3 scripts/build.py --previous "$RUNNER_TEMP/published"
+          python3 scripts/check_site.py
+          echo "tree=$(bash scripts/site_tree.sh dist)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site
+          path: dist/
+          include-hidden-files: true # .well-known
+          if-no-files-found: error
+          retention-days: 7
+
   static:
     name: static checks
+    needs: build
     if: github.event.schedule != '47 6 1 * *'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -44,19 +84,22 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
-      - name: Set versions and dates, then check links, anchors, metadata and CSP
-        run: python3 scripts/release.py
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+          path: dist
       - name: HTML validation
-        run: npx html-validate public/*.html
+        run: npx html-validate dist/*.html
       - name: Shell scripts
         run: shellcheck scripts/*.sh
-      - name: Workflows (actionlint, zizmor)
+      - name: Python scripts and workflows (ruff, actionlint, zizmor)
         env:
           ACTIONLINT_VERSION: 1.7.12
           ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
           GH_TOKEN: ${{ github.token }}
         run: |
           python3 -m pip install --quiet --require-hashes --no-deps -r .github/requirements-ci.txt
+          ruff check
           curl -sSfL -o "$RUNNER_TEMP/actionlint.tgz" \
             "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
           echo "${ACTIONLINT_SHA256}  $RUNNER_TEMP/actionlint.tgz" | sha256sum -c -
@@ -66,9 +109,10 @@ jobs:
 
   browser:
     name: browser tests
-    needs: static
+    needs: build
+    if: github.event.schedule != '47 6 1 * *'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -78,10 +122,12 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - name: Set versions and dates
-        run: python3 scripts/release.py
-      - name: Playwright and axe
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+          path: dist
+      - name: Playwright and axe in Chrome, Safari (WebKit) and Firefox
         run: npx playwright test
       - name: Upload the report when tests fail
         if: failure()
@@ -97,7 +143,7 @@ jobs:
   # layout shift, accessibility, best practices and SEO fail the job.
   lighthouse:
     name: lighthouse budgets
-    needs: static
+    needs: build
     if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -110,8 +156,10 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - name: Set versions and dates
-        run: python3 scripts/release.py
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+          path: dist
       - name: Lighthouse CI
         run: npx lhci autorun
       - name: Upload the Lighthouse reports
@@ -125,6 +173,7 @@ jobs:
 
   links:
     name: external links
+    needs: build
     if: github.event.schedule == '47 6 1 * *' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -132,32 +181,35 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+          path: dist
       - name: lychee
         uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:
           args: >-
             --config lychee.toml
-            --root-dir ${{ github.workspace }}/public
+            --root-dir ${{ github.workspace }}/dist
             --no-progress
-            public/index.html public/privacy.html public/llms.txt
+            dist/index.html dist/privacy.html dist/llms.txt
           fail: true
 
-  # Production is the branch "production", which holds only the site (publish.sh).
+  # Production is the branch "production", which holds only the built site (publish.sh).
   # Cloudflare Pages builds it and nothing else (Settings > Build > Branch control).
-  # This job is the only thing that moves it, and only after the checks above passed.
+  # This job is the only thing that can move it, and only after the checks above passed.
   # It is also the only job that can write to the repository, so it runs no npm package
-  # and no third-party action: only the checkout action by GitHub, the Python standard
-  # library and the scripts of this repository.
+  # and no third-party action, and publishes only files with the fingerprint of the build.
   deploy:
     name: deploy
-    needs: [static, browser]
+    needs: [build, static, browser]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
-      contents: write # commit versions and dates to main and the site to production
+      contents: write # put the site on production
+      checks: write # mark the commit as approved, see publish.sh
     outputs:
-      sha: ${{ steps.publish.outputs.sha }}
       published: ${{ steps.publish.outputs.published }}
     environment:
       name: production
@@ -169,24 +221,25 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Set versions and dates
-        run: python3 scripts/release.py
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+          path: dist
       - name: Publish
         id: publish
         env:
           GH_TOKEN: ${{ github.token }}
+          EXPECTED_TREE: ${{ needs.build.outputs.tree }}
         run: bash scripts/publish.sh
-      - name: Wait until the site serves this commit
+      - name: Wait until the site serves this version
         if: steps.publish.outputs.published == 'true'
-        run: bash scripts/wait_for_deploy.sh https://stanislavkazanov.com 840
+        run: bash scripts/wait_for_deploy.sh dist https://stanislavkazanov.com 840
 
   live:
     name: live site
     needs: deploy
     if: needs.deploy.outputs.published == 'true'
     permissions:
-      contents: read # check out the scripts and tests
+      contents: read # check out the scripts, the tests and the published site
     # The "$/" self-repository form is newer than actionlint, so the "./" form stays for now.
     uses: ./.github/workflows/live.yml # zizmor: ignore[self-repository]
-    with:
-      ref: ${{ needs.deploy.outputs.sha }}

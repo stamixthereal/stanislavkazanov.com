@@ -1,22 +1,23 @@
 #!/usr/bin/env bash
-# Publishes the checked commit. Run by the deploy job in checks.yml, never by hand.
+# Publishes the site that the checks have tested. Run by the deploy job in checks.yml, never
+# by hand. It adds one commit with the contents of dist/ to the branch production, which is
+# all that Cloudflare Pages builds. Nothing is committed to main.
 #
-#   main        the whole repository. release.py has already set versions and dates in
-#               this checkout; what it changed is committed to main.
-#   production  only the contents of public/, one commit per publication. Cloudflare
-#               Pages builds this branch and nothing else, so it never sees the tests,
-#               the scripts or package.json, and nothing but the site can go online.
-#
-# Both branches move in one atomic push, never with force. When the site is the same as
-# the published one (a change to the README, for example), production does not move.
-#   GH_TOKEN   token of the job
-#   REMOTE     push here instead of GitHub (for tests)
-# Writes sha=<commit of main> and published=true|false to $GITHUB_OUTPUT.
+# A rule of the repository lets production move only to a commit with the check "publish
+# approved" from GitHub Actions. This script is what gives it: it uploads the commit under
+# refs/candidates/production, marks it, then moves the branch. A push by hand has no such
+# check and is refused, and no key or password has to be stored for that.
+#   EXPECTED_TREE   fingerprint of the tested site (scripts/site_tree.sh, from the build job)
+#   GH_TOKEN        token of the job (contents: write, checks: write)
+#   REMOTE          push here instead of GitHub, without the check (for tests)
+# Writes published=true|false to $GITHUB_OUTPUT.
 set -euo pipefail
 
-REMOTE="${REMOTE:-https://github.com/${GITHUB_REPOSITORY:-}.git}"
+GITHUB="https://github.com/${GITHUB_REPOSITORY:-}"
+REMOTE="${REMOTE:-$GITHUB.git}"
+CANDIDATE="refs/candidates/production"
 OUT="${GITHUB_OUTPUT:-/dev/null}"
-base="$(git rev-parse HEAD)"
+head="$(git rev-parse HEAD)"
 
 export GIT_AUTHOR_NAME="github-actions[bot]" GIT_COMMITTER_NAME="github-actions[bot]"
 export GIT_AUTHOR_EMAIL="41898282+github-actions[bot]@users.noreply.github.com"
@@ -31,47 +32,42 @@ if [ -n "${GH_TOKEN:-}" ]; then
 fi
 
 remote_sha() { git ls-remote "$REMOTE" "refs/heads/$1" | cut -f1; }
-done_with() { printf 'sha=%s\npublished=%s\n' "$(git rev-parse HEAD)" "$1" >>"$OUT"; }
+finish() { echo "$2"; echo "published=$1" >>"$OUT"; exit 0; }
 
-if [ "$(remote_sha main)" != "$base" ]; then
-  echo "main has a newer commit; its own run publishes it."
-  done_with false
-  exit 0
+approve() { # the check that the rule for production asks for
+  [ "$REMOTE" = "$GITHUB.git" ] || return 0
+  gh api --silent -X POST "repos/$GITHUB_REPOSITORY/check-runs" \
+    -f name="publish approved" -f head_sha="$1" -f status=completed -f conclusion=success \
+    -f details_url="$GITHUB/actions/runs/${GITHUB_RUN_ID:-}" \
+    -f "output[title]=Tested and approved" \
+    -f "output[summary]=Built from $head of main. All checks of this run passed."
+}
+
+[ "$(remote_sha main)" = "$head" ] || finish false "main has a newer commit; its own run publishes it."
+
+tree="$(bash "$(dirname "$0")/site_tree.sh" dist)"
+if [ "$tree" != "${EXPECTED_TREE:?}" ]; then
+  echo "dist/ is not the site that was tested ($tree instead of $EXPECTED_TREE); nothing published."
+  exit 1
 fi
 
-# Only files that release.py writes may be in this commit.
-allowed='^(public/[a-z0-9-]+\.html|public/sitemap\.xml|public/llms\.txt|public/\.well-known/security\.txt|scripts/release-fingerprint\.txt)$'
-changed="$(git status --porcelain | cut -c4-)"
-if [ -n "$changed" ]; then
-  if grep -qvE "$allowed" <<<"$changed"; then
-    echo "Unexpected changes, nothing published:"
-    grep -vE "$allowed" <<<"$changed"
-    exit 1
-  fi
-  git add --update
-  git commit --quiet -m "Update versions and dates"
-fi
-head="$(git rev-parse HEAD)"
-
-refs=()
-[ "$head" = "$base" ] || refs+=("$head:refs/heads/main")
-
-published=false
-site="$(git rev-parse "$head:public")"
 live="$(remote_sha production)"
 parent=()
 if [ -n "$live" ]; then
   git fetch --quiet --depth=1 "$REMOTE" refs/heads/production
+  [ "$(git rev-parse "$live^{tree}")" != "$tree" ] || finish false "The site has not changed, nothing to publish."
   parent=(-p "$live")
 fi
-if [ -z "$live" ] || [ "$(git rev-parse "$live^{tree}")" != "$site" ]; then
-  commit="$(git commit-tree "$site" ${parent[@]+"${parent[@]}"} -m "Publish ${head:0:7}" -m "Contents of public/ at commit $head of main.")"
-  refs+=("$commit:refs/heads/production")
-  published=true
-fi
 
-if [ "${#refs[@]}" -gt 0 ]; then
-  git push --quiet --atomic "$REMOTE" "${refs[@]}"
-fi
-if [ "$published" = true ]; then echo "Published $head."; else echo "The site has not changed, nothing to publish."; fi
-done_with "$published"
+commit="$(git commit-tree "$tree" ${parent[@]+"${parent[@]}"} -m "Publish ${head:0:7}" -m "Built from commit $head of main.")"
+git push --quiet "$REMOTE" "+$commit:$CANDIDATE"
+approve "$commit"
+for try in 1 2 3 4 5; do # GitHub may need a moment to see the new check
+  if git push --quiet "$REMOTE" "$commit:refs/heads/production"; then
+    git push --quiet "$REMOTE" ":$CANDIDATE" || true
+    finish true "Published $head."
+  fi
+  [ "$try" = 5 ] || sleep "${RETRY_DELAY:-5}"
+done
+echo "GitHub refused the commit for production (see the messages above)."
+exit 1

@@ -1,5 +1,6 @@
-// Smoke tests for stanislavkazanov.com, run on desktop and phone viewports
-// (see playwright.config.js) against scripts/serve.mjs, which sends the production headers.
+// Smoke tests for stanislavkazanov.com, run in Chrome, Safari (WebKit) and Firefox on desktop
+// and phone screens (see playwright.config.js) against scripts/serve.mjs, which sends the
+// production headers.
 // Layout rules for all screen sizes are in layout.spec.js.
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
@@ -17,13 +18,13 @@ test.beforeEach(async ({ context }) => {
   );
 });
 
-// Collects console errors, uncaught exceptions and CSP violations, including violations of
-// the report-only policy (Trusted Types): locally there is nothing but the site's own code,
-// so the site itself must keep to it.
+// Collects console errors, uncaught exceptions and CSP violations. Warnings count in Chrome
+// only: Safari and Firefox also warn about headers that other browsers understand.
 async function watch(page) {
+  const chrome = page.context().browser().browserType().name() === "chromium";
   const problems = [];
   page.on("console", (message) => {
-    if (message.type() === "error" || message.type() === "warning")
+    if (message.type() === "error" || (chrome && message.type() === "warning"))
       problems.push(`${message.type()}: ${message.text()}`);
   });
   page.on("pageerror", (error) => problems.push(`exception: ${error.message}`));
@@ -57,8 +58,8 @@ test("the menu highlights the section in view", async ({ page }) => {
   await expect(page.locator('.nav a[href="#media"]')).toHaveAttribute("aria-current", "location");
 });
 
-test("the skip link is the first focus stop and becomes visible", async ({ page, isMobile }) => {
-  test.skip(isMobile, "keyboard test runs on desktop");
+test("the skip link is the first focus stop and becomes visible", async ({ page, isMobile, browserName }) => {
+  test.skip(isMobile || browserName === "webkit", "phones have no Tab key, and Safari skips links by default");
   await page.goto("/");
   await page.keyboard.press("Tab");
   const skip = page.locator(".skip");
@@ -66,7 +67,7 @@ test("the skip link is the first focus stop and becomes visible", async ({ page,
   expect((await skip.boundingBox()).y).toBeGreaterThanOrEqual(0);
 });
 
-test("the video loads from youtube-nocookie only after a click", async ({ page }) => {
+test("the video loads from youtube-nocookie only after a click", async ({ page, browserName }) => {
   const problems = await watch(page);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
@@ -78,7 +79,7 @@ test("the video loads from youtube-nocookie only after a click", async ({ page }
     "sandbox",
     "allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox",
   );
-  await expect(frame).toBeFocused();
+  if (browserName === "chromium") await expect(frame).toBeFocused();
   const box = await page.locator(".video").boundingBox();
   expect(box.width / box.height, "the player is 16:9 on every screen").toBeCloseTo(16 / 9, 1);
   expect(problems.filter((p) => p.includes("CSP violation"))).toEqual([]);
@@ -107,27 +108,85 @@ test("security headers are sent", async ({ request }) => {
   expect(headers["content-security-policy"]).toContain("default-src 'none'");
   expect(headers["content-security-policy"]).not.toContain("unsafe-inline");
   expect(headers["content-security-policy"]).toContain("style-src 'self';");
+  expect(headers["content-security-policy"]).toContain("require-trusted-types-for 'script'; trusted-types 'none'");
   expect(headers["strict-transport-security"]).toContain("max-age=");
   expect(headers["x-content-type-options"]).toBe("nosniff");
   expect(headers["cross-origin-opener-policy"]).toBe("same-origin");
-  expect(headers["content-security-policy-report-only"]).toContain("require-trusted-types-for 'script'");
 });
 
-test("the stylesheet and the script are versioned and cached for a year", async ({ page, request }) => {
+test("stylesheet, script and images carry a hash in the name and are cached for a year", async ({ page, request }) => {
   await page.goto("/");
   const urls = await page.evaluate(() => [
     document.querySelector('link[rel="stylesheet"]').getAttribute("href"),
     document.querySelector('script[src^="/js/"]').getAttribute("src"),
+    document.querySelector(".portrait img").getAttribute("src"),
   ]);
   for (const url of urls) {
-    expect(url).toMatch(/\?v=[0-9a-f]{10}$/);
+    expect(url).toMatch(/\.[0-9a-f]{10}\.\w+$/);
     const response = await request.get(url);
     expect(response.status()).toBe(200);
     expect(response.headers()["cache-control"]).toContain("immutable");
+    // The address of a version that does not exist (yet) must never be cached.
+    const other = await request.get(url.replace(/[0-9a-f]{10}/, "0000000000"));
+    expect(other.status()).toBe(404);
+    expect(other.headers()["cache-control"]).toBe("no-store");
   }
 });
 
-test("Polish text does not pull in the extended-Latin font files", async ({ page }) => {
+test("the browser enforces Trusted Types", async ({ page }) => {
+  await page.goto("/");
+  const result = await page.evaluate(() => {
+    if (!window.trustedTypes) return "not supported";
+    try {
+      document.createElement("div").innerHTML = "<b>text</b>";
+      return "allowed";
+    } catch {
+      return "blocked";
+    }
+  });
+  expect(["blocked", "not supported"]).toContain(result);
+});
+
+test("phones fold long blocks and keep Contact in the bar, larger screens show everything", async ({
+  page,
+  isMobile,
+  browserName,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const story = page.locator(".case .fold p").first();
+  const button = page.locator(".case summary").first();
+  const articles = page.locator("#writing li");
+  if (isMobile) {
+    await expect(story).toBeHidden();
+    await button.click();
+    await expect(story).toBeVisible();
+    await expect(button).toHaveText("Hide the story", { useInnerText: true });
+    await expect(articles.nth(3)).toBeHidden();
+    await page.evaluate(() => document.getElementById("media").scrollIntoView({ block: "start" }));
+    await expect(page.locator(".nav-contact a")).toBeInViewport();
+    await page.locator(".nav-contact a").click();
+    await expect(page.locator("#contact h2")).toBeInViewport();
+  } else {
+    const supported = await page.evaluate(() => CSS.supports("selector(::details-content)"));
+    test.skip(!supported, `this ${browserName} keeps the button on every screen`);
+    await expect(button).toBeHidden();
+    await expect(story).toBeVisible();
+    await expect(articles.last()).toBeVisible();
+    await expect(page.locator(".nav-contact")).toBeHidden();
+  }
+});
+
+test("links to other sites carry the same icon", async ({ page }) => {
+  await page.goto("/");
+  const icons = await page
+    .locator(".press a, .writing a, a.more")
+    .evaluateAll((links) => links.map((a) => a.querySelector("use")?.getAttribute("href")));
+  expect(new Set(icons)).toEqual(new Set(["#i-ext"]));
+});
+
+test("Polish text does not pull in the extended-Latin font files", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "the font files are the same in every browser");
   const fonts = [];
   page.on("request", (request) => {
     if (request.resourceType() === "font") fonts.push(new URL(request.url()).pathname);
@@ -137,7 +196,7 @@ test("Polish text does not pull in the extended-Latin font files", async ({ page
   await page.locator("#media details summary").click();
   await page.evaluate(() => document.fonts.ready);
   expect(fonts.filter((f) => f.includes("latin-ext"))).toEqual([]);
-  expect(fonts).toContain("/fonts/instrument-sans-latin-pl.woff2");
+  expect(fonts.some((f) => f.startsWith("/fonts/instrument-sans-latin-pl."))).toBe(true);
 });
 
 test("sections without their own menu item highlight the one they belong to", async ({ page }) => {

@@ -1,18 +1,18 @@
 // Local static server that behaves like Cloudflare Pages for this site:
 // clean URLs (/privacy -> privacy.html), 404.html with status 404, _headers and
-// _redirects not served, and the path rules from public/_headers (CSP included; a
+// _redirects not served, and the path rules from _headers (CSP included; a
 // header set by several matching rules is joined with commas, as on Pages), so tests
 // see production headers.
 // Text files are compressed like on the CDN (brotli or gzip), so Lighthouse
 // measures roughly what visitors download.
 //
-//   node scripts/serve.mjs [root=public] [port=4173]
+//   node scripts/serve.mjs [root=dist] [port=4173]
 import { createServer } from "node:http";
 import { createBrotliCompress, createGzip, constants } from "node:zlib";
 import { readFileSync, statSync, createReadStream } from "node:fs";
 import { extname, join, normalize, resolve, sep } from "node:path";
 
-const root = resolve(process.argv[2] || "public");
+const root = resolve(process.argv[2] || "dist");
 const port = Number(process.argv[3] || process.env.PORT || 4173);
 
 const types = {
@@ -94,6 +94,8 @@ createServer((req, res) => {
       res.setHeader(name, before ? `${before}, ${value}` : value);
     }
   }
+  // Pages never lets a missing file be cached, whatever _headers says about its folder.
+  if (status === 404) res.setHeader("Cache-Control", "no-store");
   // Locally there is no TLS, so this directive would only produce console noise.
   const csp = res.getHeader("Content-Security-Policy");
   if (csp) res.setHeader("Content-Security-Policy", String(csp).replace(/;\s*upgrade-insecure-requests/, ""));
