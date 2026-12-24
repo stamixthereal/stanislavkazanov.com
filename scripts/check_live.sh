@@ -77,6 +77,10 @@ else
   ok "no cookies"
 fi
 
+# Network Error Logging makes the browsers of visitors report connection problems to
+# Cloudflare. The privacy page does not mention it, so it stays off (Network in Cloudflare).
+if grep -qi '^nel:' <<<"$headers"; then bad "Network Error Logging is on"; else ok "no Network Error Logging"; fi
+
 part "Status codes"
 expect "$SITE/" 200 "home page"
 expect "$SITE/privacy" 200 "/privacy"
@@ -192,6 +196,12 @@ if [[ "$days" =~ ^[0-9]+$ ]] && [ "$days" -ge 14 ]; then ok "certificate valid f
 elif [[ "$days" =~ ^[0-9]+$ ]]; then bad "certificate expires in $days days (${cert#* }); renewal may be blocked (CAA records?)"
 else bad "could not read the certificate: $cert"; fi
 
+# TLS 1.2 stays on: the link previews of LinkedIn and X fail without it. 1.1 is refused.
+modern="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 --tls-max 1.2 "$SITE/")"
+old="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 --tls-max 1.1 --ciphers 'DEFAULT@SECLEVEL=0' "$SITE/")"
+if [ "$modern" = "200" ] && [ "$old" = "000" ]; then ok "TLS 1.2 works, TLS 1.1 is refused"
+else bad "TLS 1.2 should answer 200 (got $modern) and TLS 1.1 nothing (got $old): Minimum TLS Version in Cloudflare should be 1.2"; fi
+
 part "DNS and mail"
 if [ "$(dnssec_ok "$HOST")" = "True" ]; then ok "DNSSEC validates"; else bad "DNSSEC is off or broken (DNS > Settings > DNSSEC in Cloudflare, then the DS record at the registrar)"; fi
 caa="$(dns "$HOST" CAA 257)"
@@ -225,6 +235,10 @@ sts_policy="$(curl -s --max-time 20 "https://mta-sts.$HOST/.well-known/mta-sts.t
 if [ -z "$sts" ]; then bad "no MTA-STS record at _mta-sts.$HOST"
 elif [ "$sts_policy" != "$(cat "$FOLDER/.well-known/mta-sts.txt")" ]; then bad "https://mta-sts.$HOST/.well-known/mta-sts.txt does not serve the published policy"
 else ok "MTA-STS: $(grep '^mode' <<<"$sts_policy")"; fi
+# That host exists for the policy file only: everything else goes to the site.
+sts_home="$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' --max-time 20 "https://mta-sts.$HOST/")"
+if [ "$sts_home" = "301 $SITE/" ]; then ok "mta-sts.$HOST redirects to the site"
+else bad "https://mta-sts.$HOST/ should 301 to $SITE/ (Rules > Redirect Rules), got: $sts_home"; fi
 tlsrpt="$(dns "_smtp._tls.$HOST" TXT 16)"
 if grep -q '^v=TLSRPTv1' <<<"$tlsrpt"; then ok "TLS-RPT record"; else bad "no TLS-RPT record at _smtp._tls.$HOST"; fi
 

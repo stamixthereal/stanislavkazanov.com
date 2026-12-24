@@ -1002,6 +1002,7 @@ summary::-webkit-details-marker {
 }
 summary::after {
   content: "+";
+  content: "+" / ""; /* a sign for the eye, screen readers skip it */
   font-size: 1.25rem;
   line-height: 1;
   color: var(--accent);
@@ -1011,6 +1012,7 @@ summary::after {
 }
 [open] > summary::after {
   content: "\2212";
+  content: "\2212" / "";
 }
 summary .o,
 [open] > summary .c {
