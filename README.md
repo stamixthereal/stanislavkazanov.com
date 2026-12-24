@@ -71,9 +71,10 @@ Cloudflare:
 
 - Pages: production branch `production`, automatic deployments of other branches off, build command and output directory empty. Custom domains: the site, `www` and `mta-sts`.
 - The Pages project is still connected under the old name of this repository, `stamixthereal.github.io`, and GitHub redirects it. Do not create a new repository with that name.
-- SSL/TLS: Full (strict), minimum TLS 1.2, HSTS for 12 months with subdomains and without preload. The same value is in `public/_headers`.
+- SSL/TLS: Full (strict), minimum TLS 1.2 (with 1.3 the link previews of LinkedIn and X break), HSTS for 12 months with subdomains and without preload. The same value is in `public/_headers`.
 - MTA-STS is in testing mode: senders report problems to hello@ and still deliver. After a few weeks of reports without failures set `mode: enforce` and `max_age: 604800` in `public/.well-known/mta-sts.txt`, publish, then put a new `id` into the TXT record `_mta-sts`.
-- Bulk redirect: `*.pages.dev` to the site. Bot Fight Mode, Rocket Loader and email obfuscation stay off: they inject scripts that the CSP blocks.
+- Network Error Logging: off, the privacy page does not mention it.
+- Redirects: `*.pages.dev` (bulk redirect), `www` and everything on `mta-sts` except the policy file (redirect rules) go to the site. Bot Fight Mode, Rocket Loader and email obfuscation stay off: they inject scripts that the CSP blocks.
 
 ## Working locally (optional)
 

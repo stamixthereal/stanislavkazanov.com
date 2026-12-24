@@ -177,6 +177,22 @@ test("phones fold long blocks and keep Contact in the bar, larger screens show e
   }
 });
 
+test("folded blocks have their own names for screen readers", async ({ page, isMobile }) => {
+  await page.goto("/");
+  for (const name of [
+    "From stalled security reviews to a clean audit",
+    "One ICT register instead of three spreadsheets",
+    "More articles",
+    "Two more recommendations",
+  ])
+    await expect(page.getByRole("group", { name, exact: true })).toHaveCount(1);
+  if (isMobile) {
+    const buttons = page.locator(".case summary");
+    await expect(buttons.nth(0)).toHaveAccessibleName("Read the story From stalled security reviews to a clean audit");
+    await expect(buttons.nth(1)).toHaveAccessibleName("Read the story One ICT register instead of three spreadsheets");
+  }
+});
+
 test("links to other sites carry the same icon", async ({ page }) => {
   await page.goto("/");
   const icons = await page

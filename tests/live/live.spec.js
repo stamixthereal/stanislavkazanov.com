@@ -3,17 +3,11 @@
 // scripts injected by Cloudflare features, cookies and a stylesheet that did not apply.
 import { test, expect } from "@playwright/test";
 
-// Console errors and enforced CSP violations fail the test. Violations of the report-only
-// policy (Trusted Types) are listed in the report as annotations: they show whether the
-// policy can be moved into the enforced CSP (see README).
+// Collects console errors, uncaught exceptions and CSP violations.
 async function watch(page) {
   const problems = [];
-  const reportOnly = [];
   page.on("console", (message) => {
-    if (message.type() !== "error") return;
-    const text = message.text();
-    if (/report[- ]only/i.test(text) || text.startsWith("CSP violation (report)")) reportOnly.push(text);
-    else problems.push(text);
+    if (message.type() === "error") problems.push(message.text());
   });
   page.on("pageerror", (error) => problems.push(`exception: ${error.message}`));
   await page.addInitScript(() => {
@@ -21,16 +15,12 @@ async function watch(page) {
       console.error(`CSP violation (${e.disposition}): ${e.violatedDirective} ${e.blockedURI} ${e.sourceFile || ""}`);
     });
   });
-  return { problems, reportOnly };
-}
-
-function annotate(reportOnly) {
-  for (const text of new Set(reportOnly)) test.info().annotations.push({ type: "report-only CSP", description: text });
+  return problems;
 }
 
 for (const path of ["/", "/privacy"]) {
   test(`${path}: no CSP violations, errors, cookies or unexpected scripts`, async ({ page, context, baseURL }) => {
-    const { problems, reportOnly } = await watch(page);
+    const problems = await watch(page);
 
     const response = await page.goto(path, { waitUntil: "load" });
     expect(response.status()).toBe(200);
@@ -54,13 +44,12 @@ for (const path of ["/", "/privacy"]) {
     expect(font).toContain("Instrument Serif");
 
     expect(await context.cookies(), "the privacy page says there are no cookies").toEqual([]);
-    annotate(reportOnly);
     expect(problems).toEqual([]);
   });
 }
 
 test("the YouTube player loads inside its sandbox", async ({ page }) => {
-  const { problems, reportOnly } = await watch(page);
+  const problems = await watch(page);
   await page.goto("/", { waitUntil: "load" });
   await page.locator(".video-poster").click();
   const frame = page.locator(".video iframe");
@@ -73,6 +62,5 @@ test("the YouTube player loads inside its sandbox", async ({ page }) => {
   } catch {
     test.info().annotations.push({ type: "warning", description: "the YouTube player did not appear within 15 s; check the video by hand" });
   }
-  annotate(reportOnly);
   expect(problems.filter((p) => p.startsWith("CSP violation"))).toEqual([]);
 });
