@@ -1,8 +1,8 @@
 // Smoke tests for stanislavkazanov.com, run on desktop and phone viewports
 // (see playwright.config.js) against scripts/serve.mjs, which sends the production headers.
+// Layout rules for all screen sizes are in layout.spec.js.
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { averageLuma } from "./png.js";
 
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
 
@@ -13,7 +13,7 @@ test.beforeEach(async ({ context }) => {
   await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) =>
     route.request().url().startsWith("https://static.cloudflareinsights.com/")
       ? route.fulfill({ status: 200, contentType: "text/javascript", body: "" })
-      : route.abort()
+      : route.abort(),
   );
 });
 
@@ -23,7 +23,8 @@ test.beforeEach(async ({ context }) => {
 async function watch(page) {
   const problems = [];
   page.on("console", (message) => {
-    if (message.type() === "error" || message.type() === "warning") problems.push(`${message.type()}: ${message.text()}`);
+    if (message.type() === "error" || message.type() === "warning")
+      problems.push(`${message.type()}: ${message.text()}`);
   });
   page.on("pageerror", (error) => problems.push(`exception: ${error.message}`));
   await page.addInitScript(() => {
@@ -35,7 +36,9 @@ async function watch(page) {
 }
 
 for (const colorScheme of ["light", "dark"]) {
-  test(`home page in ${colorScheme} mode: no errors, no CSP violations, no accessibility violations`, async ({ page }) => {
+  test(`home page in ${colorScheme} mode: no errors, no CSP violations, no accessibility violations`, async ({
+    page,
+  }) => {
     const problems = await watch(page);
     await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
     const response = await page.goto("/");
@@ -44,54 +47,7 @@ for (const colorScheme of ["light", "dark"]) {
     expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
     expect(problems).toEqual([]);
   });
-
-  test(`top bar is dark at the top of the page in ${colorScheme} mode`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
-    await page.goto("/");
-    // An empty stretch of the bar between the logo and the next item in the same row.
-    const clip = await page.evaluate(() => {
-      const mark = document.querySelector(".mark").getBoundingClientRect();
-      const next = [document.querySelector(".topbar nav"), document.querySelector(".topbar .btn")]
-        .map((el) => el.getBoundingClientRect())
-        .filter((r) => r.top < mark.bottom && r.left > mark.right)
-        .sort((a, b) => a.left - b.left)[0];
-      return { x: mark.right + 8, y: 2, width: Math.max(8, next.left - mark.right - 16), height: Math.min(30, mark.bottom) };
-    });
-    const luma = averageLuma(await page.screenshot({ clip }));
-    expect(luma, "the bar should be navy like the hero, not grey").toBeLessThan(35);
-  });
 }
-
-test("no horizontal scrolling", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow).toBeLessThanOrEqual(0);
-});
-
-test("name and the first button are visible without scrolling", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
-  const box = await page.evaluate(() => ({
-    h1: document.querySelector("h1").getBoundingClientRect().bottom,
-    cta: document.querySelector(".hero .cta .btn").getBoundingClientRect().bottom,
-    viewport: window.innerHeight,
-  }));
-  expect(box.h1).toBeLessThanOrEqual(box.viewport);
-  expect(box.cta).toBeLessThanOrEqual(box.viewport);
-});
-
-test("navigation links are easy to tap and fit without a cut-off fade", async ({ page }, testInfo) => {
-  await page.goto("/");
-  const heights = await page.locator(".nav a").evaluateAll((links) => links.map((a) => a.getBoundingClientRect().height));
-  for (const height of heights) expect(height).toBeGreaterThanOrEqual(40);
-  await expect(page.locator(".topbar nav")).not.toHaveAttribute("data-overflow", "");
-  if (testInfo.project.name !== "desktop") {
-    // On a very narrow screen the bar scrolls sideways and shows the fade.
-    await page.setViewportSize({ width: 320, height: 640 });
-    await expect(page.locator(".topbar nav")).toHaveAttribute("data-overflow", "");
-  }
-});
 
 test("the menu highlights the section in view", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -118,22 +74,14 @@ test("the video loads from youtube-nocookie only after a click", async ({ page }
   await page.locator(".video-poster").click();
   const frame = page.locator(".video iframe");
   await expect(frame).toHaveAttribute("src", /^https:\/\/www\.youtube-nocookie\.com\/embed\/2pl-_NY-0y8\?/);
-  await expect(frame).toHaveAttribute("sandbox", "allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox");
+  await expect(frame).toHaveAttribute(
+    "sandbox",
+    "allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox",
+  );
   await expect(frame).toBeFocused();
   const box = await page.locator(".video").boundingBox();
   expect(box.width / box.height, "the player is 16:9 on every screen").toBeCloseTo(16 / 9, 1);
   expect(problems.filter((p) => p.includes("CSP violation"))).toEqual([]);
-});
-
-test("the play button is round and inside the video card on narrow phones", async ({ page }) => {
-  for (const width of [320, 360, 390, 430]) {
-    await page.setViewportSize({ width, height: 844 });
-    await page.goto("/");
-    const card = await page.locator(".video").boundingBox();
-    const play = await page.locator(".video-poster .play").boundingBox();
-    expect(Math.abs(play.width - play.height), `round at ${width}px`).toBeLessThan(1);
-    expect(play.y - card.y, `inside the card at ${width}px`).toBeGreaterThan(10);
-  }
 });
 
 test("a link to #press opens the press kit", async ({ page }) => {
@@ -226,10 +174,9 @@ test("unknown pages return the 404 page with status 404", async ({ page }) => {
   const problems = await watch(page);
   const response = await page.goto("/no-such-page");
   expect(response.status()).toBe(404);
-  await expect(page.locator("h1")).toHaveText("This page doesn't exist");
+  await expect(page.locator("h1")).toHaveText("This page doesn’t exist");
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
   const axe = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
   expect(axe.violations.map((v) => v.id)).toEqual([]);
   expect(problems.filter((p) => !p.includes("404"))).toEqual([]);
 });
-

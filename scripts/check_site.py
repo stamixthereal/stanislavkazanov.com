@@ -323,7 +323,7 @@ def section(name):
 
 def writing_items():
     """{url: 'April 2026'} of the articles in #writing."""
-    return dict(re.findall(r'<li[^>]*><a href="([^"]+)">.*?<span class="d">([^<]+)</span>', section("writing"), re.S))
+    return dict(re.findall(r'<li[^>]*><a href="([^"]+)">.*?<span class="date">([^<]+)</span>', section("writing"), re.S))
 
 
 def press_links():
