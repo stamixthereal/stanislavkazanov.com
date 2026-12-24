@@ -1,5 +1,6 @@
 Contact: mailto:hello@stanislavkazanov.com
 Contact: https://github.com/stamixthereal/stanislavkazanov.com/security/advisories/new
+Policy: https://github.com/stamixthereal/stanislavkazanov.com/security/policy
 Expires: 2027-11-30T23:59:00.000Z
 Preferred-Languages: en, ru, pl
 Canonical: https://stanislavkazanov.com/.well-known/security.txt
