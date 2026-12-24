@@ -3,8 +3,6 @@
 (() => {
   "use strict";
 
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-
   // YouTube: nothing is loaded from YouTube until the visitor presses play.
   // Modifier clicks keep the normal link behaviour (open on youtube.com).
   document.querySelectorAll("a[data-yt]").forEach((link) => {
@@ -14,7 +12,13 @@
       const frame = document.createElement("iframe");
       // The player gets only what it needs: no navigation of this page, no forms or downloads.
       // Popups (the "Watch on YouTube" link) open as normal, unsandboxed tabs. Set before src.
-      frame.sandbox.add("allow-scripts", "allow-same-origin", "allow-presentation", "allow-popups", "allow-popups-to-escape-sandbox");
+      frame.sandbox.add(
+        "allow-scripts",
+        "allow-same-origin",
+        "allow-presentation",
+        "allow-popups",
+        "allow-popups-to-escape-sandbox",
+      );
       frame.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(link.dataset.yt) + "?autoplay=1&rel=0";
       frame.title = link.dataset.title || "Video";
       frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
@@ -53,57 +57,27 @@
               announce("");
             }, 2000);
           },
-          () => announce("Could not copy. Select the text instead.")
+          () => announce("Could not copy. Select the text instead."),
         );
       });
     });
   }
 
-  // Section navigation.
-  const nav = document.querySelector(".topbar nav");
-  const list = nav && nav.querySelector(".nav");
-  const links = list ? Array.from(list.querySelectorAll("a[href^='#']")) : [];
-
-  // On narrow screens the bar scrolls sideways. The fade at the edge is shown
-  // only when the items really do not fit, so a fitting bar never looks cut off.
-  const fitNav = () => {
-    if (!nav || !list) return;
-    const padding = parseFloat(getComputedStyle(list).paddingRight) || 0;
-    nav.toggleAttribute("data-overflow", list.scrollWidth - padding > nav.clientWidth + 1);
-  };
-  if (nav && list) {
-    // ResizeObserver also fires once right after the first layout, so there is
-    // no synchronous measurement (and no forced reflow) while the page loads.
-    if ("ResizeObserver" in window) new ResizeObserver(fitNav).observe(nav);
-    else {
-      fitNav();
-      window.addEventListener("resize", fitNav);
-    }
-    if (document.fonts) document.fonts.ready.then(fitNav);
-  }
-
   // Highlight the section in view. The sections come from the page itself; a
   // section without its own menu item names the item it belongs to in data-nav.
+  const links = Array.from(document.querySelectorAll(".nav a[href^='#']"));
   if (links.length && "IntersectionObserver" in window) {
-    const byId = new Map(links.map((link) => [link.getAttribute("href").slice(1), link]));
     const observer = new IntersectionObserver(
       (entries) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
-          const id = entry.target.dataset.nav || entry.target.id;
-          links.forEach((link) => link.removeAttribute("aria-current"));
-          const current = byId.get(id);
-          if (!current) return;
-          current.setAttribute("aria-current", "location");
-          if (nav.hasAttribute("data-overflow")) {
-            nav.scrollTo({
-              left: Math.max(0, current.offsetLeft - 16),
-              behavior: reducedMotion.matches ? "auto" : "smooth",
-            });
-          }
+        const entry = entries.find((item) => item.isIntersecting);
+        if (!entry) return;
+        const hash = "#" + (entry.target.dataset.nav || entry.target.id);
+        links.forEach((link) => {
+          if (link.getAttribute("href") === hash) link.setAttribute("aria-current", "location");
+          else link.removeAttribute("aria-current");
         });
       },
-      { rootMargin: "-40% 0px -55% 0px" }
+      { rootMargin: "-40% 0px -55% 0px" },
     );
     document.querySelectorAll("main > [id]").forEach((section) => observer.observe(section));
   }

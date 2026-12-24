@@ -24,6 +24,8 @@ scripts/
   wait_for_deploy.sh    waits until the live site serves the files of this checkout
   check_live.sh         headers, caching, redirects, certificate, DNS and mail records of the live site
 tests/                  Playwright + axe against the local server
+  site.spec.js          behaviour, accessibility, headers, both themes
+  layout.spec.js        layout rules on 11 screen sizes and with text twice as large
 tests/live/             Playwright against the live site
 .github/workflows/      checks.yml (checks and deploy), live.yml (live site), keepalive.yml
 .github/requirements-ci.txt  Python tools for CI, pinned with hashes
@@ -62,6 +64,8 @@ Node: 24 in CI (`.nvmrc`); locally 22.22 or newer also works.
 - **Caching.** CSS, JS and images are cached for a year and loaded with `?v=<hash>`, so they can change in place. Fonts are cached for a year without a version: when one changes, give the file a new name (`release.py` refuses one that changed under the same name). Files with a fixed public address (`og.jpg`, `/press/`, icons) are cached for a week and may change in place.
 - **Fonts.** The base Instrument Sans file also carries the Polish letters, so Polish text does not load the latin-ext file. If you add text in another script, check the `unicode-range` of the faces in `site.css`.
 - **Facts in three places.** The page, the JSON-LD and `llms.txt`. `check_site.py` checks that the JSON-LD lists exactly the articles of the Writing section (each with `datePublished` in the month the page shows) and exactly the titled press items of the Media section (as `NewsArticle` nodes), and that `llms.txt` has the job title, email and profiles, lists every article and press item and links only to pages the home page links to. Wording is up to you.
+- **Layout.** `site.css` is phone first with two breakpoints: 40em (tablets, phones on their side) and 60em (laptops). Colours, spacing and the 44px tap size are tokens at the top of the file; the dark blocks set `--accent` once for everything inside. `layout.spec.js` checks every size from 320 to 1920px: nothing cut off or overlapping, the name, photo and first button on the first screen, tap targets of 44px, a sticky bar that takes no more than a sixth of the screen.
+- **Icons** are `<symbol>`s at the top of `index.html`; use them with `<svg aria-hidden="true"><use href="#i-..."/></svg>`.
 - **Navigation.** The menu highlights the section in view. A section without its own menu item names the item it belongs to with `data-nav="..."`.
 - **A new external link keeps failing the monthly check** while it works in a browser: add the site to `exclude` in `lychee.toml`.
 
