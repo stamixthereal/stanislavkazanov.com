@@ -61,7 +61,7 @@ Two branches:
 
 GitHub:
 
-- Ruleset for `main`: pull request and the checks `build`, `static checks` and `browser tests` required, no deletion, no force push.
+- Ruleset for `main`: pull request, the checks `build`, `static checks`, `browser tests` and `lighthouse budgets`, and CodeQL without alerts of high severity required, no deletion, no force push.
 - Ruleset for `production`: the check `publish approved` from GitHub Actions required, no deletion, no force push. Only `publish.sh` gives that check, so a push by hand is refused, and the repository needs no secrets.
 - Actions: only actions by GitHub and `lycheeverse/lychee-action`, pinned to a commit. Workflows of all outside contributors need approval. The environment `production` accepts only `main`.
 - CodeQL, secret scanning with push protection, Dependabot and private vulnerability reporting are on.
@@ -73,7 +73,7 @@ Cloudflare:
 - The Pages project is still connected under the old name of this repository, `stamixthereal.github.io`, and GitHub redirects it. Do not create a new repository with that name.
 - SSL/TLS: Full (strict), minimum TLS 1.2 (with 1.3 the link previews of LinkedIn and X break), HSTS for 12 months with subdomains and without preload. The same value is in `public/_headers`.
 - MTA-STS is in testing mode: senders report problems to hello@ and still deliver. After a few weeks of reports without failures set `mode: enforce` and `max_age: 604800` in `public/.well-known/mta-sts.txt`, publish, then put a new `id` into the TXT record `_mta-sts`.
-- Network Error Logging: off, the privacy page does not mention it.
+- Network Error Logging: off, the privacy page does not mention it. Pages sends its headers all the same, so a response header rule removes `nel` and `report-to`.
 - Redirects: `*.pages.dev` (bulk redirect), `www` and everything on `mta-sts` except the policy file (redirect rules) go to the site. Bot Fight Mode, Rocket Loader and email obfuscation stay off: they inject scripts that the CSP blocks.
 
 ## Working locally (optional)
