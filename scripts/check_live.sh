@@ -71,10 +71,10 @@ while IFS= read -r line; do
 done < <(repo_headers "/*")
 hsts="$(lower "$(header strict-transport-security "$headers")")"
 age="$(grep -o 'max-age=[0-9]*' <<<"$hsts" | cut -d= -f2)"
-if [ "${age:-0}" -ge 31536000 ] && grep -q includesubdomains <<<"$hsts" && grep -q preload <<<"$hsts"; then
-  ok "HSTS: max-age $age, includeSubDomains, preload"
+if [ "${age:-0}" -ge 31536000 ] && grep -q includesubdomains <<<"$hsts" && ! grep -q preload <<<"$hsts"; then
+  ok "HSTS: max-age $age, includeSubDomains, no preload"
 else
-  bad "HSTS should have max-age of a year or more, includeSubDomains and preload, got: ${hsts:-none}"
+  bad "HSTS should have max-age of a year or more and includeSubDomains, without preload, got: ${hsts:-none}"
 fi
 
 # The privacy page says there are no cookies. Bot Fight Mode, for example, would add __cf_bm.
@@ -123,14 +123,14 @@ fi
 
 part "Redirects"
 # HSTS must also be on the www redirect: it comes from Cloudflare's edge, not from Pages,
-# so it needs HSTS turned on for the zone (required for the preload list).
+# so it needs HSTS turned on for the zone.
 www_headers="$(fetch_headers "https://www.$HOST/")"
 www="$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' --max-time 20 "https://www.$HOST/")"
 if [[ "$www" == "301 $SITE/" || "$www" == "308 $SITE/" ]]; then ok "www redirects to $SITE/"; else bad "www should 301 to $SITE/, got: $www"; fi
-if grep -qi '^strict-transport-security:.*includesubdomains.*preload' <<<"$www_headers"; then
-  ok "the www redirect sends HSTS"
+if [[ "$(lower "$(header strict-transport-security "$www_headers")")" =~ includesubdomains$ ]]; then
+  ok "the www redirect sends HSTS without preload"
 else
-  bad "the www redirect has no HSTS header (SSL/TLS > Edge Certificates > HSTS in Cloudflare)"
+  bad "the www redirect should send HSTS without preload (SSL/TLS > Edge Certificates > HSTS in Cloudflare)"
 fi
 for from in "http://$HOST/" "http://www.$HOST/"; do
   got="$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' --max-time 20 "$from")"
@@ -222,13 +222,13 @@ case "$policy" in
   *) bad "no DMARC record at _dmarc.$HOST" ;;
 esac
 
-part "HSTS preload list"
+part "HSTS preload list (left out on purpose: leaving it takes months)"
 preload="$(curl -s --max-time 20 "https://hstspreload.org/api/v2/status?domain=$HOST" |
   python3 -c 'import json, sys; print(json.load(sys.stdin).get("status", "unknown"))' 2>/dev/null)"
 case "$preload" in
-  preloaded) ok "$HOST is on the HSTS preload list" ;;
-  pending) ok "$HOST is pending for the HSTS preload list" ;;
-  *) note "$HOST is not on the HSTS preload list (status: ${preload:-unknown}); submit it at https://hstspreload.org" ;;
+  preloaded | pending) bad "$HOST was submitted to the HSTS preload list (status: $preload); see https://hstspreload.org/removal/" ;;
+  unknown) ok "$HOST is not on the HSTS preload list" ;;
+  *) note "the HSTS preload status could not be read (${preload:-no answer})" ;;
 esac
 
 echo
